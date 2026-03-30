@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Quản Lý Sinh Viên</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --bg:#0f1117;--surface:#1a1d27;--card:#21253a;--border:#2e3250;
+    --primary:#6c63ff;--primary-light:#857dff;--accent:#00d4aa;
+    --danger:#ff4d6d;--warn:#ffb347;--text:#e8eaf6;--muted:#7b82a8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Be Vietnam Pro',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:240px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100}
+  .logo{padding:28px 24px 20px;border-bottom:1px solid var(--border)}
+  .logo-icon{font-size:28px;margin-bottom:6px}
+  .logo h1{font-size:16px;font-weight:800}
+  .logo span{font-size:11px;color:var(--muted)}
+  nav{flex:1;padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+  .nav-item{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:500;color:var(--muted);transition:.2s;border:none;background:none;width:100%;text-align:left}
+  .nav-item:hover{background:var(--card);color:var(--text)}
+  .nav-item.active{background:linear-gradient(135deg,rgba(108,99,255,.25),rgba(0,212,170,.15));color:var(--primary-light);border:1px solid rgba(108,99,255,.3)}
+  .nav-item .icon{font-size:18px;width:20px;text-align:center}
+  .sidebar-footer{padding:16px 24px;border-top:1px solid var(--border)}
+  .dev-card{background:var(--card);border-radius:10px;padding:12px;font-size:12px}
+  .dev-card .name{font-weight:700;color:var(--primary-light);margin-bottom:2px}
+  .dev-card .info{color:var(--muted)}
+
+  .main{margin-left:240px;padding:32px;min-height:100vh}
+  .page{display:none}
+  .page.active{display:block}
+  .page-header{margin-bottom:28px}
+  .page-header h2{font-size:26px;font-weight:800;margin-bottom:4px}
+  .page-header p{color:var(--muted);font-size:14px}
+
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:32px}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;position:relative;overflow:hidden}
+  .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+  .stat-card.purple::before{background:var(--primary)}
+  .stat-card.green::before{background:var(--accent)}
+  .stat-card.blue::before{background:#4fc3f7}
+  .stat-card.pink::before{background:#ff4d6d}
+  .stat-icon{font-size:28px;margin-bottom:10px}
+  .stat-val{font-size:28px;font-weight:800;margin-bottom:2px}
+  .stat-label{font-size:12px;color:var(--muted)}
+
+  .toolbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+  .search-box{flex:1;min-width:200px;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:inherit;font-size:14px;outline:none}
+  .search-box:focus{border-color:var(--primary)}
+  .filter-select{padding:10px 14px;background:var(--card);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:inherit;font-size:14px;outline:none}
+
+  .table-wrap{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+  .table-header{padding:18px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+  .table-header h3{font-size:15px;font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{background:var(--surface);padding:12px 16px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  td{padding:13px 16px;border-top:1px solid var(--border)}
+  tr:hover td{background:rgba(255,255,255,.02)}
+
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+  .badge.nam{background:rgba(79,195,247,.15);color:#4fc3f7}
+  .badge.nu{background:rgba(255,77,109,.15);color:#ff4d6d}
+
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:9px;border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;transition:.2s}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-primary:hover{background:var(--primary-light)}
+  .btn-danger{background:rgba(255,77,109,.15);color:#ff4d6d;border:1px solid rgba(255,77,109,.3)}
+  .btn-warning{background:rgba(255,179,71,.15);color:var(--warn);border:1px solid rgba(255,179,71,.3)}
+  .btn-sm{padding:5px 12px;font-size:12px}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:none;align-items:center;justify-content:center}
+  .modal-overlay.open{display:flex}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:32px;width:500px;max-width:95vw;max-height:90vh;overflow-y:auto}
+  .modal h3{font-size:18px;font-weight:800;margin-bottom:20px}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .form-group{margin-bottom:16px}
+  .form-group label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
+  .form-group input,.form-group select{width:100%;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:inherit;font-size:14px;outline:none;transition:.2s}
+  .form-group input:focus,.form-group select:focus{border-color:var(--primary)}
+  .form-group select option{background:var(--card)}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+
+  .about-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:36px;max-width:560px}
+  .about-avatar{width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:20px}
+  .about-name{font-size:24px;font-weight:800;margin-bottom:4px}
+  .about-row{display:flex;gap:10px;margin-bottom:10px;font-size:14px}
+  .about-row .lbl{color:var(--muted);width:100px;flex-shrink:0}
+  .about-row .val{font-weight:600}
+  .divider{border:none;border-top:1px solid var(--border);margin:20px 0}
+  .health-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(0,212,170,.1);border:1px solid rgba(0,212,170,.3);color:var(--accent);padding:8px 18px;border-radius:30px;font-weight:700;font-size:14px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .empty{text-align:center;padding:40px;color:var(--muted);font-size:14px}
+  .ma-sv{font-weight:800;color:var(--primary-light)}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">🎓</div>
+    <h1>Sinh Viên</h1>
+    <span>Hệ thống quản lý</span>
+  </div>
+  <nav>
+    <button class="nav-item active" onclick="showPage('dashboard',this)"><span class="icon">📊</span> Tổng quan</button>
+    <button class="nav-item" onclick="showPage('sinhvien',this)"><span class="icon">👤</span> Quản lý sinh viên</button>
+    <button class="nav-item" onclick="showPage('about',this)"><span class="icon">ℹ️</span> Thông tin SV</button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="dev-card">
+      <div class="name">Đậu Cao Thanh</div>
+      <div class="info">2251220276 · 22CT2</div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <h2>📊 Tổng quan</h2>
+      <p>Hệ thống quản lý sinh viên</p>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card purple"><div class="stat-icon">🎓</div><div class="stat-val" id="s-total">--</div><div class="stat-label">Tổng sinh viên</div></div>
+      <div class="stat-card blue"><div class="stat-icon">🏫</div><div class="stat-val" id="s-lop">--</div><div class="stat-label">Số lớp</div></div>
+      <div class="stat-card green"><div class="stat-icon">👨</div><div class="stat-val" id="s-nam">--</div><div class="stat-label">Sinh viên nam</div></div>
+      <div class="stat-card pink"><div class="stat-icon">👩</div><div class="stat-val" id="s-nu">--</div><div class="stat-label">Sinh viên nữ</div></div>
+    </div>
+  </div>
+
+  <!-- SINH VIEN -->
+  <div class="page" id="page-sinhvien">
+    <div class="page-header">
+      <h2>👤 Quản lý sinh viên</h2>
+      <p>Danh sách toàn bộ sinh viên</p>
+    </div>
+    <div class="toolbar">
+      <input class="search-box" id="search-input" placeholder="🔍 Tìm theo tên hoặc mã SV..." oninput="filterSV()"/>
+      <select class="filter-select" id="filter-lop" onchange="filterSV()">
+        <option value="">-- Tất cả lớp --</option>
+      </select>
+      <button class="btn btn-primary" onclick="openAddModal()">＋ Thêm sinh viên</button>
+    </div>
+    <div class="table-wrap">
+      <div class="table-header">
+        <h3>Danh sách sinh viên</h3>
+        <span id="sv-count" style="color:var(--muted);font-size:13px"></span>
+      </div>
+      <table>
+        <thead><tr><th>Mã SV</th><th>Họ tên</th><th>Ngày sinh</th><th>Giới tính</th><th>Lớp</th><th>SĐT</th><th>Địa chỉ</th><th>Thao tác</th></tr></thead>
+        <tbody id="sv-tbody"><tr><td colspan="8" class="empty">Đang tải...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ABOUT -->
+  <div class="page" id="page-about">
+    <div class="page-header">
+      <h2>ℹ️ Thông tin sinh viên</h2>
+      <p>Thông tin người phát triển hệ thống</p>
+    </div>
+    <div class="about-card">
+      <div class="about-avatar">🎓</div>
+      <div class="about-name">Đậu Cao Thanh</div>
+      <hr class="divider"/>
+      <div class="about-row"><span class="lbl">MSSV</span><span class="val">2251220276</span></div>
+      <div class="about-row"><span class="lbl">Lớp</span><span class="val">22CT2</span></div>
+      <div class="about-row"><span class="lbl">Ứng dụng</span><span class="val">Quản Lý Sinh Viên</span></div>
+      <div class="about-row"><span class="lbl">Tech Stack</span><span class="val">Python Flask · MySQL · Docker</span></div>
+      <hr class="divider"/>
+      <div class="health-badge"><span class="dot"></span> System: OK</div>
+    </div>
+  </div>
+
+</main>
+
+<!-- MODAL: THÊM / SỬA SINH VIÊN -->
+<div class="modal-overlay" id="modal-sv">
+  <div class="modal">
+    <h3 id="modal-title">👤 Thêm sinh viên</h3>
+    <input type="hidden" id="sv-edit-id"/>
+    <div class="form-row">
+      <div class="form-group"><label>Mã SV *</label><input id="f-masv" placeholder="SV001"/></div>
+      <div class="form-group"><label>Họ và tên *</label><input id="f-tensv" placeholder="Nguyễn Văn A"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Ngày sinh</label><input id="f-ngaysinh" type="date"/></div>
+      <div class="form-group"><label>Giới tính</label>
+        <select id="f-gioitinh">
+          <option value="">-- Chọn --</option>
+          <option value="Nam">Nam</option>
+          <option value="Nữ">Nữ</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Lớp *</label><input id="f-lop" placeholder="CNTT1"/></div>
+      <div class="form-group"><label>Số điện thoại</label><input id="f-sdt" placeholder="0901234567"/></div>
+    </div>
+    <div class="form-group"><label>Địa chỉ</label><input id="f-diachi" placeholder="Đà Nẵng"/></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()" style="background:var(--card);color:var(--muted)">Hủy</button>
+      <button class="btn btn-primary" onclick="submitSV()">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:5000';
+let allSV = [];
+
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'dashboard') loadStats();
+  if (name === 'sinhvien') loadSV();
+}
+
+// ── STATS ──
+async function loadStats() {
+  const res = await fetch(API + '/api/stats');
+  const d = await res.json();
+  document.getElementById('s-total').textContent = d.total_sinhvien;
+  document.getElementById('s-lop').textContent   = d.so_lop;
+  document.getElementById('s-nam').textContent   = d.nam;
+  document.getElementById('s-nu').textContent    = d.nu;
+}
+
+// ── LOAD SV ──
+async function loadSV() {
+  const res = await fetch(API + '/api/sinhvien');
+  allSV = await res.json();
+  buildLopFilter();
+  renderSV(allSV);
+}
+
+function buildLopFilter() {
+  const lops = [...new Set(allSV.map(s => s.lop))].sort();
+  const sel = document.getElementById('filter-lop');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">-- Tất cả lớp --</option>' + lops.map(l => `<option value="${l}">${l}</option>`).join('');
+  sel.value = cur;
+}
+
+function filterSV() {
+  const search = document.getElementById('search-input').value.toLowerCase();
+  const lop    = document.getElementById('filter-lop').value;
+  let filtered = allSV;
+  if (search) filtered = filtered.filter(s => s.ten_sv.toLowerCase().includes(search) || s.ma_sv.toLowerCase().includes(search));
+  if (lop)    filtered = filtered.filter(s => s.lop === lop);
+  renderSV(filtered);
+}
+
+function renderSV(data) {
+  const tbody = document.getElementById('sv-tbody');
+  document.getElementById('sv-count').textContent = `${data.length} sinh viên`;
+  if (!data.length) { tbody.innerHTML = '<tr><td colspan="8" class="empty">Không có sinh viên nào</td></tr>'; return; }
+  tbody.innerHTML = data.map(s => `
+    <tr>
+      <td><span class="ma-sv">${s.ma_sv}</span></td>
+      <td><strong>${s.ten_sv}</strong></td>
+      <td>${s.ngay_sinh || '—'}</td>
+      <td>${s.gioi_tinh ? `<span class="badge ${s.gioi_tinh === 'Nam' ? 'nam' : 'nu'}">${s.gioi_tinh}</span>` : '—'}</td>
+      <td>${s.lop}</td>
+      <td>${s.sdt || '—'}</td>
+      <td style="color:var(--muted);font-size:12px">${s.dia_chi || '—'}</td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-warning btn-sm" onclick="openEditModal(${s.id})">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteSV(${s.id})">🗑</button>
+      </td>
+    </tr>`).join('');
+}
+
+// ── ADD / EDIT MODAL ──
+function openAddModal() {
+  document.getElementById('modal-title').textContent = '👤 Thêm sinh viên mới';
+  document.getElementById('sv-edit-id').value = '';
+  document.getElementById('f-masv').value = '';
+  document.getElementById('f-masv').disabled = false;
+  ['tensv','ngaysinh','gioitinh','lop','sdt','diachi'].forEach(f => document.getElementById('f-'+f).value = '');
+  document.getElementById('modal-sv').classList.add('open');
+}
+
+async function openEditModal(id) {
+  const res = await fetch(API + '/api/sinhvien/' + id);
+  const s = await res.json();
+  document.getElementById('modal-title').textContent = '✏️ Sửa sinh viên';
+  document.getElementById('sv-edit-id').value = id;
+  document.getElementById('f-masv').value = s.ma_sv;
+  document.getElementById('f-masv').disabled = true;
+  document.getElementById('f-tensv').value = s.ten_sv;
+  document.getElementById('f-ngaysinh').value = s.ngay_sinh || '';
+  document.getElementById('f-gioitinh').value = s.gioi_tinh || '';
+  document.getElementById('f-lop').value = s.lop;
+  document.getElementById('f-sdt').value = s.sdt || '';
+  document.getElementById('f-diachi').value = s.dia_chi || '';
+  document.getElementById('modal-sv').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modal-sv').classList.remove('open'); }
+
+async function submitSV() {
+  const editId = document.getElementById('sv-edit-id').value;
+  const body = {
+    ma_sv:     document.getElementById('f-masv').value,
+    ten_sv:    document.getElementById('f-tensv').value,
+    ngay_sinh: document.getElementById('f-ngaysinh').value,
+    gioi_tinh: document.getElementById('f-gioitinh').value,
+    lop:       document.getElementById('f-lop').value,
+    sdt:       document.getElementById('f-sdt').value,
+    dia_chi:   document.getElementById('f-diachi').value
+  };
+  const url    = editId ? `${API}/api/sinhvien/${editId}` : `${API}/api/sinhvien`;
+  const method = editId ? 'PUT' : 'POST';
+  const res = await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  const d = await res.json();
+  if (res.ok) { closeModal(); loadSV(); loadStats(); }
+  else alert('Lỗi: ' + d.error);
+}
+
+async function deleteSV(id) {
+  if (!confirm('Xóa sinh viên này?')) return;
+  await fetch(API + '/api/sinhvien/' + id, { method: 'DELETE' });
+  loadSV(); loadStats();
+}
+
+document.getElementById('modal-sv').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+loadStats();
+</script>
+</body>
+</html>
